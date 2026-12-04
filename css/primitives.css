@@ -1997,6 +1997,91 @@ html.a11y-reduce-motion .cursor-box.blink { animation: none !important; }
 html.a11y-reduce-motion .loading-skeleton { animation: none !important; opacity: 0.6; }
 html.a11y-reduce-motion .loading-skeleton-row { animation: none !important; opacity: 0.6; }
 
+/* ============================================================================
+   Glyph tile - the state glyph
+   A rounded box in the state's role tone with a hatch glyph knocked out of it.
+   Open hatch means in progress (a single line sweeps around while running); a
+   crossing mark is terminal: plus = done, X = failed. Shape carries the state,
+   color is the redundant second channel.
+
+   Usage (state on the tile or on any ancestor):
+     <span class="glyph-tile glyph-state-running" aria-hidden="true"></span>
+     <li class="glyph-state-done"> <span class="glyph-tile"></span> ... </li>
+
+   Hooks: --glyph-tile-size, --glyph-tile-tone, --glyph-tile-mark,
+   --glyph-tile-ink (opacity), --glyph-tile-cycle (animation name or none).
+   ============================================================================ */
+:root {
+  --glyph-mark-hatch-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4 20L20 4'/%3E%3C/svg%3E");
+  --glyph-mark-hatch-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M2 14L14 2M10 22L22 10'/%3E%3C/svg%3E");
+  --glyph-mark-hatch-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M2 9L9 2M4 20L20 4M15 22l7-7'/%3E%3C/svg%3E");
+  --glyph-mark-sweep-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 3v18'/%3E%3C/svg%3E");
+  --glyph-mark-sweep-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5.6 18.4L18.4 5.6'/%3E%3C/svg%3E");
+  --glyph-mark-sweep-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M3 12h18'/%3E%3C/svg%3E");
+  --glyph-mark-sweep-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5.6 5.6L18.4 18.4'/%3E%3C/svg%3E");
+  --glyph-mark-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 4v16M4 12h16'/%3E%3C/svg%3E");
+  --glyph-mark-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 19L19 5M5 5l14 14'/%3E%3C/svg%3E");
+  --glyph-mask-solid: linear-gradient(var(--bg) 0 0); /* any opaque fill; the mask reads alpha only */
+}
+
+.glyph-tile {
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--glyph-tile-size, var(--icon-sm));
+  height: var(--glyph-tile-size, var(--icon-sm));
+  border-radius: min(var(--radius), 25%);
+  background: var(--glyph-tile-tone, var(--live));
+  opacity: var(--glyph-tile-ink, 0.3);
+  mask-image: var(--glyph-tile-mark, var(--glyph-mark-hatch-1)), var(--glyph-mask-solid);
+  mask-size: 86% 86%, 100% 100%;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+  animation: var(--glyph-tile-cycle, none) var(--period-blink) steps(1) infinite;
+}
+
+/* State presets - set on the tile itself or on any ancestor. */
+.glyph-state-idle {
+  --glyph-tile-tone: var(--live);
+  --glyph-tile-mark: var(--glyph-mark-hatch-1);
+  --glyph-tile-ink: 0.3;
+  --glyph-tile-cycle: none;
+}
+.glyph-state-running {
+  --glyph-tile-tone: var(--live);
+  --glyph-tile-mark: var(--glyph-mark-hatch-2);
+  --glyph-tile-ink: 1;
+  --glyph-tile-cycle: glyph-tile-cycle;
+}
+.glyph-state-done {
+  --glyph-tile-tone: var(--success);
+  --glyph-tile-mark: var(--glyph-mark-plus);
+  --glyph-tile-ink: 0.9;
+  --glyph-tile-cycle: none;
+}
+.glyph-state-error {
+  --glyph-tile-tone: var(--error);
+  --glyph-tile-mark: var(--glyph-mark-x);
+  --glyph-tile-ink: 0.9;
+  --glyph-tile-cycle: none;
+}
+
+/* Running: one center line steps vertical, /, horizontal, \ - a clockwise sweep
+   drawn in hatch strokes, with the tile itself held still. */
+@keyframes glyph-tile-cycle {
+  0%   { mask-image: var(--glyph-mark-sweep-1), var(--glyph-mask-solid); }
+  25%  { mask-image: var(--glyph-mark-sweep-2), var(--glyph-mask-solid); }
+  50%  { mask-image: var(--glyph-mark-sweep-3), var(--glyph-mask-solid); }
+  75%  { mask-image: var(--glyph-mark-sweep-4), var(--glyph-mask-solid); }
+  100% { mask-image: var(--glyph-mark-sweep-1), var(--glyph-mask-solid); }
+}
+
+/* Reduced motion: hold the running tile on its two-line hatch. */
+@media (prefers-reduced-motion: reduce) {
+  .glyph-tile { animation: none !important; }
+}
+html.a11y-reduce-motion .glyph-tile { animation: none !important; }
+
 /* ---- Broken / missing media placeholder -------------------------------------
    Stands in for an image (or other visual) that cannot be shown - a resource
    that failed to load, or content that could not be rehydrated from history.

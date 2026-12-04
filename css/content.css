@@ -370,7 +370,8 @@
 }
 
 /* ---- Tables ---- */
-.markdown-body table {
+/* Authored markdown tables only; a classed component table carries its own styles. */
+.markdown-body table:not([class]) {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -380,13 +381,13 @@
   border-radius: var(--radius);
   overflow: hidden;
 }
-.markdown-body th, .markdown-body td {
+.markdown-body table:not([class]) th, .markdown-body table:not([class]) td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   border: var(--border-hair) solid var(--border);
   transition: background var(--motion-tick) var(--ease);
 }
-.markdown-body th {
+.markdown-body table:not([class]) th {
   background: var(--elev-4);
   color: var(--text-bright);
   font-size: var(--fs-mono);
@@ -394,10 +395,10 @@
   letter-spacing: var(--track-label);
   border-bottom: var(--border-rail) solid var(--border-strong);
 }
-.markdown-body tbody tr:nth-child(even) td {
+.markdown-body table:not([class]) tbody tr:nth-child(even) td {
   background: var(--bg-surface);
 }
-.markdown-body tr:hover td { background: var(--interactive-wash); }
+.markdown-body table:not([class]) tr:hover td { background: var(--interactive-wash); }
 
 /* ---- Pygments syntax highlighting ---- */
 .highlight { background: var(--bg-card); }

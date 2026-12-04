@@ -53,6 +53,12 @@
   color: var(--interactive);
   border-color: var(--interactive);
 }
+/* After :hover at equal specificity, so a disabled button keeps its resting ink. */
+.icon-button:disabled {
+  opacity: 0.4;
+  color: var(--text-dim);
+  border-color: var(--border-strong);
+}
 .icon-button.active {
   color: var(--selected);
   border-color: var(--selected);
