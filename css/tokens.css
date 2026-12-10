@@ -125,7 +125,7 @@
      Foundational token scales - canonical for the hyper ecosystem.
      ======================================================================== */
 
-  /* Prose scale (Host Grotesk) - five steps from one ratio. Change
+  /* Prose scale (Host Grotesk) - six steps from one ratio. Change
      --prose-ratio to re-proportion every prose surface at once. Steps fold in
      --font-body-scale, so call sites use the token directly. */
   --prose-ratio:    1.2;
@@ -134,6 +134,7 @@
   --fs-prose-body:  calc(1rem * var(--font-body-scale));                                              /* doc paragraphs, dialogs, doc H3 */
   --fs-prose-lg:    calc(1rem * var(--prose-ratio) * var(--font-body-scale));                         /* doc H2, section summaries */
   --fs-prose-xl:    calc(1rem * var(--prose-ratio) * var(--prose-ratio) * var(--font-body-scale));    /* doc H1, greetings */
+  --fs-prose-2xl:   calc(1rem * var(--prose-ratio) * var(--prose-ratio) * var(--prose-ratio) * var(--font-body-scale));   /* panel titles */
 
   /* Display tier (Host Grotesk, --fw-extrabold, mixed case) - two steps seven
      and nine ratio steps above 1rem. Page titles and hero numerals only. */

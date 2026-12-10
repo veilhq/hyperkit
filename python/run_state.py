@@ -132,7 +132,19 @@ def focus_window(pid: int, title: str | None = None) -> bool:
     hwnd = next((handle for handle, text in found if text == title), found[0][0])
     if user32.IsIconic(hwnd):
         user32.ShowWindow(hwnd, _SW_RESTORE)
-    return bool(user32.SetForegroundWindow(hwnd))
+    # Windows' foreground lock refuses SetForegroundWindow from a thread outside
+    # the foreground input queue, so join that queue for the call.
+    foreground_thread = user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), None)
+    own_thread = ctypes.windll.kernel32.GetCurrentThreadId()
+    attached = (foreground_thread not in (0, own_thread)
+                and bool(user32.AttachThreadInput(own_thread, foreground_thread, True)))
+    try:
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+    finally:
+        if attached:
+            user32.AttachThreadInput(own_thread, foreground_thread, False)
+    return user32.GetForegroundWindow() == hwnd
 
 
 def pythonw_path() -> str:

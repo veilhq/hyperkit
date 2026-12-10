@@ -2000,7 +2000,7 @@ html.a11y-reduce-motion .loading-skeleton-row { animation: none !important; opac
 /* ============================================================================
    Glyph tile - the state glyph
    A rounded box in the state's role tone with a hatch glyph knocked out of it.
-   Open hatch means in progress (a single line sweeps around while running); a
+   Open hatch means in progress (a coin tumbles edge to face while running); a
    crossing mark is terminal: plus = done, X = failed. Shape carries the state,
    color is the redundant second channel.
 
@@ -2019,6 +2019,12 @@ html.a11y-reduce-motion .loading-skeleton-row { animation: none !important; opac
   --glyph-mark-sweep-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5.6 18.4L18.4 5.6'/%3E%3C/svg%3E");
   --glyph-mark-sweep-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M3 12h18'/%3E%3C/svg%3E");
   --glyph-mark-sweep-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5.6 5.6L18.4 18.4'/%3E%3C/svg%3E");
+  --glyph-mark-square: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M8 3v18M16 3v18M3 8h18M3 16h18'/%3E%3C/svg%3E");
+  --glyph-mark-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M3 15.3L15.3 3M8.7 21L21 8.7M8.7 3L21 15.3M3 8.7L15.3 21'/%3E%3C/svg%3E");
+  --glyph-mark-half-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M10 3v18M14 3v18'/%3E%3C/svg%3E");
+  --glyph-mark-half-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M3 10h18M3 14h18'/%3E%3C/svg%3E");
+  --glyph-mark-half-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4.2 17L17 4.2M7 19.8L19.8 7'/%3E%3C/svg%3E");
+  --glyph-mark-half-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7 4.2L19.8 17M4.2 7L17 19.8'/%3E%3C/svg%3E");
   --glyph-mark-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 4v16M4 12h16'/%3E%3C/svg%3E");
   --glyph-mark-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 19L19 5M5 5l14 14'/%3E%3C/svg%3E");
   --glyph-mask-solid: linear-gradient(var(--bg) 0 0); /* any opaque fill; the mask reads alpha only */
@@ -2037,7 +2043,7 @@ html.a11y-reduce-motion .loading-skeleton-row { animation: none !important; opac
   mask-position: center;
   mask-repeat: no-repeat;
   mask-composite: exclude;
-  animation: var(--glyph-tile-cycle, none) var(--period-blink) steps(1) infinite;
+  animation: var(--glyph-tile-cycle, none) calc(var(--period-blink) * 1.25) steps(1) infinite; /* 10 frames at an eighth of a blink */
 }
 
 /* State presets - set on the tile itself or on any ancestor. */
@@ -2066,13 +2072,20 @@ html.a11y-reduce-motion .loading-skeleton-row { animation: none !important; opac
   --glyph-tile-cycle: none;
 }
 
-/* Running: one center line steps vertical, /, horizontal, \ - a clockwise sweep
-   drawn in hatch strokes, with the tile itself held still. */
+/* Running: a tumbling coin. The vertical edge flips open to the square face and
+   closes horizontal, steps to \, flips open to the diamond face and closes on /,
+   then steps upright. Half-open pairs sit on each side of each face. */
 @keyframes glyph-tile-cycle {
   0%   { mask-image: var(--glyph-mark-sweep-1), var(--glyph-mask-solid); }
-  25%  { mask-image: var(--glyph-mark-sweep-2), var(--glyph-mask-solid); }
-  50%  { mask-image: var(--glyph-mark-sweep-3), var(--glyph-mask-solid); }
-  75%  { mask-image: var(--glyph-mark-sweep-4), var(--glyph-mask-solid); }
+  10%  { mask-image: var(--glyph-mark-half-v), var(--glyph-mask-solid); }
+  20%  { mask-image: var(--glyph-mark-square), var(--glyph-mask-solid); }
+  30%  { mask-image: var(--glyph-mark-half-h), var(--glyph-mask-solid); }
+  40%  { mask-image: var(--glyph-mark-sweep-3), var(--glyph-mask-solid); }
+  50%  { mask-image: var(--glyph-mark-sweep-4), var(--glyph-mask-solid); }
+  60%  { mask-image: var(--glyph-mark-half-l), var(--glyph-mask-solid); }
+  70%  { mask-image: var(--glyph-mark-diamond), var(--glyph-mask-solid); }
+  80%  { mask-image: var(--glyph-mark-half-r), var(--glyph-mask-solid); }
+  90%  { mask-image: var(--glyph-mark-sweep-2), var(--glyph-mask-solid); }
   100% { mask-image: var(--glyph-mark-sweep-1), var(--glyph-mask-solid); }
 }
 
