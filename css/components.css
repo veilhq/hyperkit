@@ -160,6 +160,156 @@
   margin-bottom: var(--space-4);
 }
 
+/* ---- Settings page: display head, optional folder-tab rail, flat card panels of rows ----
+   Layout only; an app positions the page itself (overlay, routed page). Panels and the
+   tab rail read --settings-width (default 48rem) and --settings-tabs-top (default 0). */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-6);
+}
+.settings-page-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: calc(var(--space-6) * 2) var(--space-5) var(--space-3);
+  text-align: center;
+}
+/* Restated under .markdown-body so a page inside a document keeps the head, not the heading styles. */
+.markdown-body .settings-page-title,
+.settings-page-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-display);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: var(--track-display);
+  line-height: var(--lh-tight);
+  color: var(--text-bright);
+}
+.markdown-body .settings-page-hint,
+.settings-page-hint {
+  margin: 0;
+  max-width: 40rem;
+  text-wrap: balance;
+  font-family: var(--font-body);
+  font-size: var(--fs-prose-ui);
+  font-style: normal;
+  line-height: var(--lh-prose);
+  color: var(--text-muted);
+}
+.settings-page-back {
+  position: absolute;
+  top: var(--space-5);
+  left: var(--space-5);
+}
+
+/* Optional tab rail: compose with .tab-rail, tabs with .nav-tab.nav-tab-folder; HvTabs drives the keys. */
+.settings-tabs {
+  position: sticky;
+  top: var(--settings-tabs-top, 0);
+  z-index: var(--z-topbar);
+  justify-content: center;
+  padding: var(--space-2) var(--space-4) 0;
+  background: var(--bg);
+}
+.settings-tab {
+  padding: var(--space-2) var(--space-6);
+  font-family: var(--font);
+  font-size: var(--fs-mono);
+  letter-spacing: var(--track-label);
+  cursor: pointer;
+}
+.settings-tab-panel { padding: 0 var(--space-5); }
+.settings-tab-panel[hidden] { display: none; }
+
+/* A flat card holding one group of settings. */
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: var(--settings-width, 48rem);
+  box-sizing: border-box;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-4);
+  background: var(--bg-card);
+  border: var(--border-hair) solid var(--border);
+  border-radius: var(--radius);
+}
+.settings-panel[hidden] { display: none; }
+.settings-panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+.markdown-body .settings-subhead,
+.settings-subhead {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-prose-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--text-bright);
+}
+
+/* Label-and-control row: name over description on the left, the control on the right. */
+.settings-list { display: flex; flex-direction: column; }
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border-hair) solid var(--border);
+}
+.settings-row[hidden] { display: none; }
+.settings-row-stack { grid-template-columns: 1fr; }
+.settings-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.settings-row-name {
+  font-family: var(--font-body);
+  font-size: var(--fs-prose-ui);
+  color: var(--text-bright);
+}
+.markdown-body .settings-row-desc,
+.settings-row-desc {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-prose-sm);
+  line-height: var(--lh-ui);
+  color: var(--text-muted);
+}
+.settings-row-desc:empty { display: none; }
+.settings-row-value {
+  font-family: var(--font);
+  font-size: var(--fs-mono);
+  color: var(--text-bright);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.settings-select { width: auto; min-width: 14rem; }
+.settings-row .segmented { font-family: var(--font); }
+.settings-row .segmented-option { cursor: pointer; white-space: nowrap; }
+
+/* A read-only list entry: name over description, no control. */
+.settings-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: var(--border-hair) solid var(--border);
+}
+
 /* ---- Confirm dialog (custom replacement for window.confirm) ---- */
 .confirm-dialog-overlay {
   position: fixed;

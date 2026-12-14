@@ -88,6 +88,10 @@
   border-color: transparent;
   /* background set inline to --magnitude by HvViz.cellBar */
 }
+/* Ramp mode: empty cells sit on the ramp's zero step; filled cells climb --ramp-1..4. */
+.viz-cell-bar-ramp .viz-cell {
+  background: var(--ramp-0);
+}
 
 /* ---- Seven-segment display (numeric readout) ----------------------------- */
 /* Each digit is a fixed box holding 7 absolutely-positioned segment bars.

@@ -8,7 +8,7 @@
    API (all take a container element or its id):
      HvViz.donut(target, { segments:[{label,value,color}], total?, totalLabel?, thickness?, gap? })
      HvViz.bars(target, { rows:[{label,value,color?}], max? })
-     HvViz.cellBar(target, { value, max, color?, cells?, emptyMessage? })
+     HvViz.cellBar(target, { value, max, color?, cells?, ramp?, emptyMessage? })
      HvViz.segmentDisplay(target, { value, color?, emptyMessage? })   // 7-segment numeric
      HvViz.flip(target, { value, color?, emptyMessage? })             // split-flap cards
      HvViz.stackedBar(target, { segments:[{label,value,color}], legend? })
@@ -282,11 +282,16 @@
     var color = opts.color || token('--magnitude', token('--accent', '#00ff41'));
 
     clear(node);
-    node.className = 'viz-cell-bar';
+    node.className = 'viz-cell-bar' + (opts.ramp ? ' viz-cell-bar-ramp' : '');
     for (var i = 0; i < cells; i++) {
       var cell = document.createElement('span');
       cell.className = 'viz-cell' + (i < fillCount ? ' viz-cell-filled' : '');
-      if (i < fillCount) cell.style.background = color;
+      // Ramp mode: each filled cell takes the ramp step for its quarter of the bar (1-4).
+      if (i < fillCount) {
+        cell.style.background = opts.ramp
+          ? 'var(--ramp-' + (1 + Math.floor(i * 4 / cells)) + ')'
+          : color;
+      }
       node.appendChild(cell);
     }
   }

@@ -86,6 +86,13 @@
   --live:                var(--accent);   /* running, in progress, saving, new activity */
   --live-wash:           var(--accent-glow);
   --magnitude:           var(--accent);   /* a value along a range: progress, meters, viz fills */
+  /* Magnitude ramp: five steps from empty (0) to full (4). Derived from
+     --magnitude by default; a gradient map preset may set its own stops. */
+  --ramp-0:              color-mix(in oklch, var(--magnitude) 10%, var(--bg));
+  --ramp-1:              color-mix(in oklch, var(--magnitude) 32%, var(--bg));
+  --ramp-2:              color-mix(in oklch, var(--magnitude) 55%, var(--bg));
+  --ramp-3:              color-mix(in oklch, var(--magnitude) 78%, var(--bg));
+  --ramp-4:              var(--magnitude);
   --brand:               var(--accent);   /* the ecosystem's identity marks */
   --brand-border:        var(--accent-border);
   --identifier:          var(--accent);   /* machine identifiers you can copy or follow: IDs, hashes, branches */
@@ -260,8 +267,8 @@
   --shadow-hover: none;   /* was a decorative card-lift drop - flattened */
   --shadow-glow:  none;   /* was a 12px accent bloom - flattened */
   --shadow-panel: 0 6px 24px rgba(0, 0, 0, 0.4);   /* sanctioned modal float; glow halo removed */
-  /* Open-bottom drawer surface elevation - the raised .dir-surface /
-     .page-doc-surface / .utility-surface panels. Outward drop on top + sides
+  /* Open-bottom drawer surface elevation - the raised .dir-surface and
+     .page-doc-surface panels. Outward drop on top + sides
      (no bottom band, so the surface reads as continuing past the open edge)
      plus a faint top-edge highlight. Tokenized so a light theme can re-tune the
      whole recipe in one place rather than at each surface. Nested content
@@ -270,16 +277,6 @@
     0 -6px 24px -12px rgba(0, 0, 0, 0.7),
     -8px 0 20px -16px rgba(0, 0, 0, 0.6),
     8px 0 20px -16px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  /* Closed variant of the drawer surface - the standalone .utility-surface
-     (a self-contained tool panel, framed on all four sides). Same top + side
-     drop as the open drawer plus a bottom band, since it does not bleed off
-     the bottom edge. */
-  --shadow-drawer-closed:
-    0 -6px 24px -12px rgba(0, 0, 0, 0.7),
-    -8px 0 20px -16px rgba(0, 0, 0, 0.6),
-    8px 0 20px -16px rgba(0, 0, 0, 0.6),
-    0 8px 24px -14px rgba(0, 0, 0, 0.7),
     inset 0 1px 0 rgba(255, 255, 255, 0.03);
 
   /* Border radius - ecosystem toggle. Set to 0 for pure brutalist. */

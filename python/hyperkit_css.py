@@ -22,12 +22,13 @@ CSS_ORDER = (
     "content",
     "cards",
     "features",
+    "screensaver",
     "viz",
     "accessibility",
 )
 
 REQUIRED = frozenset({"tokens", "keyframes", "primitives", "globals", "accessibility"})
-OPTIONAL = frozenset({"components", "content", "cards", "features", "viz"})
+OPTIONAL = frozenset({"components", "content", "cards", "features", "screensaver", "viz"})
 
 
 def hyperkit_css_parts(optional=(), app="This app", font_faces=True):

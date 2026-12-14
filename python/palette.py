@@ -210,4 +210,7 @@ GRADIENT_MAPS = {
                "semantics": {"success": "#bffe1c", "warning": "#fdb015", "error": "#fd154c", "info": "#1be1fd"}},
     "nordic": {"accent": "#b8ccd8", "warm": "#a8b8c8", "cool": "#c0d0dc", "comp": "#ffb000",
                "semantics": {"success": "#1dfd91", "warning": "#fdb015", "error": "#fc5c0d", "info": "#0f9afc"}},
+    "chase": {"accent": "#949eeb", "warm": "#f28573", "cool": "#3852fa", "comp": "#e62e1f",
+              "semantics": {"success": "#33ff8c", "warning": "#ffd933", "error": "#f7471a", "info": "#949eeb"},
+              "ramp": ["#05050d", "#0d1473", "#1721cc", "#3852fa", "#949eeb"]},
 }

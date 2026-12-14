@@ -148,7 +148,7 @@ html.a11y-bw-theme {
   --warning:       #b35900;
   --error:         #cc0000;
   --info:          #0000ff;
-  /* Raised drawer panels (.dir-surface / .page-doc-surface / .utility-surface)
+  /* Raised drawer panels (.dir-surface / .page-doc-surface)
      read from --bg-raised, which the dark :root sets to a near-black. Without a
      light-theme override the drawer stays near-black on the light page. Sit it
      just above the page (#e4e4e4) and cards (#dedede) so it still reads as a
@@ -161,11 +161,6 @@ html.a11y-bw-theme {
     0 -6px 24px -12px rgba(0, 0, 0, 0.18),
     -8px 0 20px -16px rgba(0, 0, 0, 0.15),
     8px 0 20px -16px rgba(0, 0, 0, 0.15);
-  --shadow-drawer-closed:
-    0 -6px 24px -12px rgba(0, 0, 0, 0.18),
-    -8px 0 20px -16px rgba(0, 0, 0, 0.15),
-    8px 0 20px -16px rgba(0, 0, 0, 0.15),
-    0 8px 24px -14px rgba(0, 0, 0, 0.18);
   /* Modal float - the dark-theme recipe is
      40%-black and reads as a heavy slab on a light page. Soften to a low-alpha
      grey drop in the same family as the drawer shadows above. */
@@ -290,8 +285,4 @@ html.a11y-hide-indicators .dock-item-recent::before { display: none !important; 
     transition-duration: var(--motion-off) !important;
     scroll-behavior: auto !important;
   }
-}
-
-@media (max-width: 600px) {
-  .settings-panel { width: 280px; }
 }
