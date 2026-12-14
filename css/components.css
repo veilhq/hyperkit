@@ -201,7 +201,7 @@
   line-height: var(--lh-prose);
   color: var(--text-muted);
 }
-.settings-page-back {
+.settings-page-head .settings-page-back {
   position: absolute;
   top: var(--space-5);
   left: var(--space-5);
