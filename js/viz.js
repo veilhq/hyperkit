@@ -16,6 +16,10 @@
      HvViz.legend(target, items:[{label,color,style?}])   // style: 'swatch'|'line'|'line-dashed'
      HvViz.lineChart(target, { series:[{points:[y...],color?,dashed?}], xLabels?, yMax?, yTitle?, xTitle?, todayIndex?, todayLabel?, legend? })
      HvViz.sparkline(target, { values:[n...], color?, baseline?, showValues? })
+     HvViz.timeline(target, { domain:{start,end}, today?, phaseKinds:[...], bands?:[{start,end,label,current}],
+       lanes:[{id,label,sub?,meta?,spans:[{start,end,kind,label?}],progress?(0..1),markers:[{id,date,baseline?,icon,tone?,tooltip?,ariaLabel?}]}],
+       onLaneClick?(laneId), onMarkerClick?(laneId, markerId) })   // returns the root element
+     HvViz.timelinePhaseColor(phaseKinds, kind)   // the ramp color timeline uses for a kind (for legends)
 
    Colors: pass explicit per-item colors, or omit to fall back to the shared
    palette (accent/warm/cool/... resolved from tokens at render time).
@@ -641,7 +645,286 @@
     }
   }
 
+  // --- timeline (swimlane Gantt on a date axis) --------------------------
+  // Lanes on the .viz-team-row grid; spans, markers, bands and a today rule
+  // are placed by date within a {start, end} domain (YYYY-MM-DD, inclusive).
+  var DAY_MS = 86400000;
+  var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // Parses YYYY-MM-DD or YYYY-MM to UTC midnight ms; NaN when unparseable.
+  function parseDay(text) {
+    var match = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(text || ''));
+    if (!match) return NaN;
+    return Date.UTC(+match[1], +match[2] - 1, match[3] ? +match[3] : 1);
+  }
+  function monthLabel(ms) {
+    var day = new Date(ms);
+    return MONTH_NAMES[day.getUTCMonth()] + ' ' + day.getUTCFullYear();
+  }
+  function dayLabel(ms) {
+    var day = new Date(ms);
+    return MONTH_NAMES[day.getUTCMonth()] + ' ' + day.getUTCDate() + ', ' + day.getUTCFullYear();
+  }
+  // Fiscal year starts in October: Oct-Dec 2026 is Q1 FY27.
+  function fiscalQuarter(ms) {
+    var day = new Date(ms);
+    var month = day.getUTCMonth();
+    var fiscalYear = month >= 9 ? day.getUTCFullYear() + 1 : day.getUTCFullYear();
+    return 'Q' + (Math.floor(((month + 3) % 12) / 3) + 1) + ' FY' + String(fiscalYear).slice(-2);
+  }
+
+  // Ramp step for a phase kind: earlier kinds climb --ramp-1..3, the last kind is quietest.
+  function timelinePhaseColor(phaseKinds, kind) {
+    var kinds = phaseKinds || [];
+    var index = kinds.indexOf(kind);
+    if (index < 0) return 'var(--text-dim)';
+    if (kinds.length > 1 && index === kinds.length - 1) return 'var(--ramp-0)';
+    return 'var(--ramp-' + Math.min(4, index + 1) + ')';
+  }
+
+  function timeline(target, opts) {
+    var node = el(target);
+    if (!node) return null;
+    opts = opts || {};
+    var domain = opts.domain || {};
+    var domainStart = parseDay(domain.start);
+    var domainEnd = parseDay(domain.end) + DAY_MS;
+    var lanes = opts.lanes || [];
+    if (isNaN(domainStart) || isNaN(domainEnd) || domainEnd <= domainStart || !lanes.length) {
+      emptyState(node, opts.emptyMessage);
+      return null;
+    }
+    var phaseKinds = opts.phaseKinds || [];
+
+    function frac(ms) {
+      return Math.max(0, Math.min(1, (ms - domainStart) / (domainEnd - domainStart)));
+    }
+    function pct(value) { return (value * 100).toFixed(3) + '%'; }
+    function place(elem, left, right) {
+      elem.style.left = pct(left);
+      if (right != null) elem.style.width = pct(Math.max(0, right - left));
+    }
+    function div(className, parent) {
+      var made = document.createElement('div');
+      made.className = className;
+      if (parent) parent.appendChild(made);
+      return made;
+    }
+    // One row on the shared lane grid: name cell, track cell, meta cell.
+    function gridRow(className, parent) {
+      var row = div('viz-team-row viz-timeline-row ' + className, parent);
+      var name = document.createElement('span');
+      name.className = 'viz-timeline-blank';
+      row.appendChild(name);
+      var track = div('viz-timeline-track', row);
+      var meta = document.createElement('span');
+      meta.className = 'viz-timeline-blank';
+      row.appendChild(meta);
+      return { row: row, track: track };
+    }
+    function icon(name, parent) {
+      var glyph = document.createElement('i');
+      glyph.setAttribute('data-lucide', name || 'circle');
+      parent.appendChild(glyph);
+    }
+
+    clear(node);
+    node.className = 'viz-timeline';
+
+    // Month boundaries inside the domain.
+    var months = [];
+    var cursor = new Date(domainStart);
+    var monthMs = Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), 1);
+    while (monthMs < domainEnd) {
+      var nextDate = new Date(monthMs);
+      var nextMs = Date.UTC(nextDate.getUTCFullYear(), nextDate.getUTCMonth() + 1, 1);
+      months.push({ start: Math.max(monthMs, domainStart), end: Math.min(nextMs, domainEnd), ms: monthMs });
+      monthMs = nextMs;
+    }
+
+    // Axis: fiscal quarter headers over month ticks.
+    var axis = div('viz-timeline-axis', node);
+    var quarterRow = gridRow('viz-timeline-quarters', axis);
+    var monthRow = gridRow('viz-timeline-months', axis);
+    var quarters = [];
+    months.forEach(function (month) {
+      var label = fiscalQuarter(month.ms);
+      var last = quarters[quarters.length - 1];
+      if (last && last.label === label) last.end = month.end;
+      else quarters.push({ label: label, start: month.start, end: month.end });
+      var tick = div('viz-timeline-month', monthRow.track);
+      place(tick, frac(month.start), frac(month.end));
+      tick.textContent = MONTH_NAMES[new Date(month.ms).getUTCMonth()];
+      tick.setAttribute('data-tooltip', monthLabel(month.ms));
+    });
+    quarters.forEach(function (quarter) {
+      var cell = div('viz-timeline-quarter', quarterRow.track);
+      place(cell, frac(quarter.start), frac(quarter.end));
+      cell.textContent = quarter.label;
+    });
+
+    // Band ticks (e.g. sprints): every band gets a tick, current bands are labeled.
+    var bands = (opts.bands || []).filter(function (band) {
+      return !isNaN(parseDay(band.start)) && !isNaN(parseDay(band.end));
+    });
+    if (bands.length) {
+      var bandRow = gridRow('viz-timeline-bands', axis);
+      bands.forEach(function (band) {
+        var bandStart = parseDay(band.start), bandEnd = parseDay(band.end) + DAY_MS;
+        if (bandEnd <= domainStart || bandStart >= domainEnd) return;
+        var cell = div('viz-timeline-band' + (band.current ? ' viz-timeline-band-current' : ''), bandRow.track);
+        place(cell, frac(bandStart), frac(bandEnd));
+        var tip = (band.label ? band.label + ': ' : '') + dayLabel(bandStart) + ' - ' + dayLabel(bandEnd - DAY_MS);
+        cell.setAttribute('data-tooltip', tip);
+        if (band.current && band.label) cell.textContent = band.label;
+      });
+    }
+
+    // Today: a labeled pill in the axis over a rule through the lanes.
+    var todayMs = parseDay(opts.today);
+    var todayFrac = null;
+    if (!isNaN(todayMs) && todayMs >= domainStart && todayMs < domainEnd) {
+      todayFrac = frac(todayMs + DAY_MS / 2);
+      var todayRow = gridRow('viz-timeline-today-row', axis);
+      var todayTag = div('viz-timeline-today-label', todayRow.track);
+      place(todayTag, todayFrac);
+      todayTag.textContent = 'Today ' + MONTH_NAMES[new Date(todayMs).getUTCMonth()] + ' ' + new Date(todayMs).getUTCDate();
+    }
+
+    var body = div('viz-timeline-body', node);
+
+    // Under layer: quarter gridlines and current band wash.
+    var under = gridRow('viz-timeline-overlay viz-timeline-under', body);
+    quarters.forEach(function (quarter, index) {
+      if (index === 0) return;
+      var line = div('viz-timeline-gridline', under.track);
+      place(line, frac(quarter.start));
+    });
+    bands.forEach(function (band) {
+      if (!band.current) return;
+      var wash = div('viz-timeline-band-wash', under.track);
+      place(wash, frac(parseDay(band.start)), frac(parseDay(band.end) + DAY_MS));
+    });
+
+    if (todayFrac != null) {
+      var over = gridRow('viz-timeline-overlay viz-timeline-over', body);
+      var rule = div('viz-timeline-today', over.track);
+      place(rule, todayFrac);
+    }
+
+    lanes.forEach(function (lane) {
+      var row = div('viz-team-row viz-timeline-row viz-timeline-lane', body);
+      row.setAttribute('data-lane', lane.id);
+      var laneText = lane.label + (lane.sub ? ', ' + lane.sub : '') + (lane.meta ? ', ' + lane.meta : '');
+
+      var name;
+      if (opts.onLaneClick) {
+        name = document.createElement('button');
+        name.type = 'button';
+        name.setAttribute('aria-label', laneText);
+        name.addEventListener('click', function () { opts.onLaneClick(lane.id); });
+      } else {
+        name = document.createElement('span');
+      }
+      name.className = 'viz-team-name viz-timeline-name';
+      name.setAttribute('data-tooltip', lane.label);
+      var nameText = document.createElement('span');
+      nameText.className = 'viz-timeline-name-text';
+      nameText.textContent = lane.label;
+      name.appendChild(nameText);
+      if (lane.sub) {
+        var nameSub = document.createElement('span');
+        nameSub.className = 'viz-timeline-name-sub';
+        nameSub.textContent = lane.sub;
+        name.appendChild(nameSub);
+      }
+      row.appendChild(name);
+
+      var track = div('viz-timeline-track viz-timeline-lane-track', row);
+      var laneLeft = null, laneRight = null;
+      (lane.spans || []).forEach(function (span) {
+        var spanStart = parseDay(span.start), spanEnd = parseDay(span.end) + DAY_MS;
+        if (isNaN(spanStart) || isNaN(spanEnd)) return;
+        var left = frac(spanStart), right = frac(spanEnd);
+        if (right <= left) return;
+        laneLeft = laneLeft == null ? left : Math.min(laneLeft, left);
+        laneRight = laneRight == null ? right : Math.max(laneRight, right);
+        // The last kind is outlined; ramp steps 3 and up take dark label text.
+        var kindIndex = phaseKinds.indexOf(span.kind);
+        var quiet = phaseKinds.length > 1 && kindIndex === phaseKinds.length - 1;
+        var bar = div('viz-timeline-span' + (quiet ? ' viz-timeline-span-quiet' : kindIndex >= 2 ? ' viz-timeline-span-light' : ''), track);
+        bar.setAttribute('data-kind', span.kind || '');
+        bar.style.background = timelinePhaseColor(phaseKinds, span.kind);
+        place(bar, left);
+        bar.style.width = 'calc(' + pct(right - left) + ' - var(--border-rail))';
+        var kindName = span.kind ? span.kind.charAt(0).toUpperCase() + span.kind.slice(1) : 'Span';
+        var first = monthLabel(spanStart), lastMonth = monthLabel(spanEnd - DAY_MS);
+        bar.setAttribute('data-tooltip', kindName + ': ' + (first === lastMonth ? first : first + ' - ' + lastMonth));
+        var spanLabel = document.createElement('span');
+        spanLabel.className = 'viz-timeline-span-label';
+        spanLabel.textContent = span.label || kindName;
+        bar.appendChild(spanLabel);
+      });
+
+      // Work done (0..1) fills the lane's span extent; the rest is dimmed past a done edge.
+      var share = Number(lane.progress);
+      if (lane.progress != null && !isNaN(share) && laneLeft != null) {
+        var doneX = laneLeft + (laneRight - laneLeft) * Math.max(0, Math.min(1, share));
+        if (doneX < laneRight) {
+          var remaining = div('viz-timeline-remaining', track);
+          place(remaining, doneX, laneRight);
+        }
+        var edge = div('viz-timeline-done-edge', track);
+        place(edge, doneX);
+      }
+
+      (lane.markers || []).forEach(function (marker) {
+        var markerMs = parseDay(marker.date);
+        if (isNaN(markerMs)) return;
+        var markerX = frac(markerMs + DAY_MS);
+        var baselineMs = parseDay(marker.baseline);
+        if (!isNaN(baselineMs) && baselineMs !== markerMs) {
+          var baseX = frac(baselineMs + DAY_MS);
+          var connector = div('viz-timeline-connector', track);
+          place(connector, Math.min(baseX, markerX), Math.max(baseX, markerX));
+          var ghost = document.createElement('span');
+          ghost.className = 'viz-timeline-baseline';
+          ghost.setAttribute('aria-hidden', 'true');
+          ghost.setAttribute('data-tooltip', 'Plan date: ' + dayLabel(baselineMs));
+          place(ghost, baseX);
+          icon(marker.icon, ghost);
+          track.appendChild(ghost);
+        }
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'viz-timeline-marker' + (marker.tone ? ' viz-timeline-tone-' + marker.tone : '');
+        button.setAttribute('data-marker', marker.id);
+        button.setAttribute('aria-label', marker.ariaLabel || marker.tooltip || marker.id);
+        if (marker.tooltip) button.setAttribute('data-tooltip', marker.tooltip);
+        place(button, markerX);
+        icon(marker.icon, button);
+        if (opts.onMarkerClick) {
+          button.addEventListener('click', function () { opts.onMarkerClick(lane.id, marker.id); });
+        }
+        track.appendChild(button);
+      });
+
+      var meta = document.createElement('span');
+      meta.className = 'viz-team-meta viz-timeline-meta';
+      meta.textContent = lane.meta || '';
+      row.appendChild(meta);
+    });
+
+    if (window.lucide) {
+      window.lucide.createIcons({ nodes: node.querySelectorAll('[data-lucide]'), attrs: { 'stroke-width': 2 } });
+    }
+    return node;
+  }
+
   window.HvViz = {
+    timeline: timeline,
+    timelinePhaseColor: timelinePhaseColor,
     donut: donut,
     bars: bars,
     cellBar: cellBar,

@@ -252,6 +252,259 @@
   text-align: right;
 }
 
+/* ---- Timeline (swimlane Gantt on a date axis) ---------------------------- */
+/* Rows reuse the .viz-team-row grid with wider name and meta columns. Spans,
+   markers, bands and the today rule are placed by HvViz.timeline in percent
+   of the track. Phase spans take --ramp-* steps set inline by the renderer. */
+.viz-timeline {
+  --viz-timeline-name-col: calc(var(--space-6) * 5);
+  --viz-timeline-meta-col: calc(var(--space-6) * 3);
+  --viz-timeline-lane-h: var(--space-5);
+  --viz-timeline-bar-inset: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font);
+  font-size: var(--fs-mono);
+}
+.viz-timeline .viz-timeline-row {
+  grid-template-columns: var(--viz-timeline-name-col) minmax(0, 1fr) var(--viz-timeline-meta-col);
+}
+.viz-timeline-track {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+}
+.viz-timeline-axis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.viz-timeline-axis .viz-timeline-track {
+  height: var(--space-4);
+}
+.viz-timeline-quarter,
+.viz-timeline-month {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-1);
+  border-left: var(--border-hair) solid var(--border);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  line-height: var(--lh-tight);
+}
+.viz-timeline-quarter {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--track-label);
+}
+.viz-timeline-month {
+  color: var(--text-dim);
+}
+.viz-timeline-bands .viz-timeline-track {
+  height: var(--space-3);
+}
+.viz-timeline-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: var(--border-hair) solid var(--border);
+  overflow: visible;
+  white-space: nowrap;
+  line-height: var(--lh-tight);
+  padding-left: var(--space-1);
+  color: var(--selected);
+}
+.viz-timeline-band-current {
+  background: var(--selected-wash);
+  border-radius: var(--radius);
+}
+.viz-timeline-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.viz-timeline-lane {
+  position: relative;
+  height: var(--viz-timeline-lane-h);
+}
+.viz-timeline-lane:hover { background: var(--interactive-wash); }
+.viz-timeline-overlay {
+  position: absolute;
+  inset: 0;
+  align-items: stretch;
+  pointer-events: none;
+}
+.viz-timeline-under { z-index: 0; }
+.viz-timeline-over { z-index: 2; }
+.viz-timeline-blank { display: block; }
+.viz-timeline-gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: var(--border-hair) solid var(--border);
+}
+.viz-timeline-band-wash {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--selected-wash);
+}
+.viz-timeline-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: var(--border-hair) solid var(--selected);
+}
+.viz-timeline-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text-bright);
+  border-radius: var(--radius);
+}
+.viz-timeline-name-text,
+.viz-timeline-name-sub {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--lh-tight);
+}
+.viz-timeline-name-sub { color: var(--text-dim); }
+button.viz-timeline-name { cursor: pointer; }
+button.viz-timeline-name:hover { color: var(--interactive); }
+.viz-timeline-name:focus-visible,
+.viz-timeline-marker:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+/* Width is set short of the next span by --border-rail, leaving a surface gap. */
+.viz-timeline-span {
+  position: absolute;
+  top: var(--viz-timeline-bar-inset);
+  bottom: var(--viz-timeline-bar-inset);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: var(--text-bright);
+}
+.viz-timeline-span-light { color: var(--bg); }
+.viz-timeline-span-quiet {
+  border: var(--border-hair) solid var(--border-strong);
+  color: var(--text-muted);
+}
+.viz-timeline-span-label {
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  line-height: var(--lh-tight);
+  pointer-events: none;
+}
+/* Work not yet done: the lane extent past the done edge is dimmed. */
+.viz-timeline-remaining {
+  position: absolute;
+  top: var(--viz-timeline-bar-inset);
+  bottom: var(--viz-timeline-bar-inset);
+  z-index: 1;
+  background: var(--scrim-soft);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.viz-timeline-done-edge {
+  position: absolute;
+  top: calc(var(--viz-timeline-bar-inset) - var(--space-1));
+  bottom: calc(var(--viz-timeline-bar-inset) - var(--space-1));
+  z-index: 1;
+  width: 0;
+  border-left: var(--border-rail) solid var(--text-bright);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.viz-timeline-connector {
+  position: absolute;
+  top: 50%;
+  height: 0;
+  z-index: 1;
+  border-top: var(--border-hair) solid var(--text-dim);
+  pointer-events: none;
+}
+.viz-timeline-marker,
+.viz-timeline-baseline {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius);
+  transform: translate(-50%, -50%);
+  line-height: var(--lh-tight);
+}
+.viz-timeline-marker {
+  background: var(--bg);
+  color: var(--text-bright);
+  cursor: pointer;
+}
+.viz-timeline-marker:hover { background: var(--bg-raised); }
+.viz-timeline-baseline {
+  background: none;
+  color: var(--text-dim);
+}
+.viz-timeline-marker svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+.viz-timeline-baseline svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.viz-timeline-tone-ok     { color: var(--success); }
+.viz-timeline-tone-warn   { color: var(--warning); }
+.viz-timeline-tone-danger { color: var(--error); }
+.viz-timeline-tone-muted  { color: var(--text-dim); }
+.viz-timeline-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.viz-timeline-today-label {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--selected);
+  color: var(--bg);
+  border-radius: var(--radius);
+  line-height: var(--lh-tight);
+}
+
 /* ---- Legend (shared by donut, stacked bar, line chart) ------------------- */
 .viz-legend {
   display: flex;
