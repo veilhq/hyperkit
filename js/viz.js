@@ -39,7 +39,7 @@
   // Default categorical palette - token-resolved, cycles for extra segments.
   function palette() {
     return [
-      token('--accent', '#00ff41'),
+      token('--accent', '#e0e0e0'),
       token('--warm', '#ffb000'),
       token('--cool', '#00cccc'),
       token('--comp', '#ff3333'),
@@ -283,7 +283,7 @@
     var value = opts.value != null ? opts.value : 0;
     var frac = Math.max(0, Math.min(1, value / max));
     var fillCount = Math.round(frac * cells);
-    var color = opts.color || token('--magnitude', token('--accent', '#00ff41'));
+    var color = opts.color || token('--magnitude', token('--accent', '#e0e0e0'));
 
     clear(node);
     node.className = 'viz-cell-bar' + (opts.ramp ? ' viz-cell-bar-ramp' : '');
@@ -320,7 +320,7 @@
     opts = opts || {};
     var str = opts.value != null ? String(opts.value) : '';
     if (!str) { emptyState(node, opts.emptyMessage); return; }
-    var color = opts.color || token('--magnitude', token('--accent', '#00ff41'));
+    var color = opts.color || token('--magnitude', token('--accent', '#e0e0e0'));
 
     clear(node);
     node.className = 'viz-seg';
@@ -538,7 +538,7 @@
       series.forEach(function (ser) {
         var pts = ser.points || [];
         if (!pts.length) return;
-        ctx.strokeStyle = ser.color || token('--accent', '#00ff41');
+        ctx.strokeStyle = ser.color || token('--accent', '#e0e0e0');
         ctx.lineWidth = ser.dashed ? 1.5 : 2;
         ctx.setLineDash(ser.dashed ? [6, 4] : []);
         ctx.beginPath();
@@ -550,7 +550,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
         if (!ser.dashed) {
-          ctx.fillStyle = ser.color || token('--accent', '#00ff41');
+          ctx.fillStyle = ser.color || token('--accent', '#e0e0e0');
           for (var j = 0; j < pts.length; j++) {
             var px = padL + (cw / Math.max(1, maxLen - 1)) * j;
             var py = padT + ch * (1 - pts[j] / yMax);
@@ -560,7 +560,7 @@
       });
       // today marker (optional) - vertical dashed line + label at a data index
       if (opts.todayIndex != null && opts.todayIndex >= 0) {
-        var accent = token('--accent', '#00ff41');
+        var accent = token('--accent', '#e0e0e0');
         var tx = padL + (cw / Math.max(1, maxLen - 1)) * opts.todayIndex;
         ctx.strokeStyle = accent; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
         ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + ch); ctx.stroke();
@@ -598,7 +598,7 @@
       if (!s) return;
       var ctx = s.ctx, w = s.w, h = s.h;
       if (!values.length) return;
-      var accent = opts.color || token('--accent', '#00ff41');
+      var accent = opts.color || token('--accent', '#e0e0e0');
       var textDim = token('--text-dim', '#666');
       var font = '9px ' + token('--font', 'monospace');
       var padL = 12, padR = 12, padT = 20, padB = 18;

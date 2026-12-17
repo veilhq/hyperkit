@@ -204,6 +204,8 @@ def build_palette_hsl(hex_color, mode):
 # ---------------------------------------------------------------------------
 
 GRADIENT_MAPS = {
+    "mono": {"accent": "#e0e0e0", "warm": "#c0c0c0", "cool": "#909090", "comp": "#ff3333",
+             "semantics": {"success": "#00ff41", "warning": "#ffb000", "error": "#ff3333", "info": "#00cccc"}},
     "frost2": {"accent": "#d2ebfe", "warm": "#c0caff", "cool": "#ceb0e4", "comp": "#ff0059",
                "semantics": {"success": "#1dff7d", "warning": "#fdca18", "error": "#fb110b", "info": "#1be1fd"}},
     "tundra": {"accent": "#d2ebfe", "warm": "#c0caff", "cool": "#ceb0e4", "comp": "#c8ff5c",
@@ -214,3 +216,29 @@ GRADIENT_MAPS = {
               "semantics": {"success": "#33ff8c", "warning": "#ffd933", "error": "#f7471a", "info": "#949eeb"},
               "ramp": ["#05050d", "#0d1473", "#1721cc", "#3852fa", "#949eeb"]},
 }
+
+# The theme a fresh install starts on, before any accent or preset is saved.
+DEFAULT_GRADIENT_MAP = "mono"
+
+
+def resolve_theme_choice(prefs):
+    """Return (theme_mode, gradient_map) from Hypervisor preferences.
+
+    A theme the Operator never set resolves to the default preset; a saved
+    accent with no saved mode stays custom so an existing color is kept.
+    """
+    theme_mode = prefs.get("hypervisor-theme-mode") or ""
+    gradient_map = prefs.get("hypervisor-gradient-map") or ""
+    if not theme_mode:
+        theme_mode = "custom" if prefs.get("hypervisor-accent") else "preset"
+    if theme_mode == "preset" and not gradient_map:
+        gradient_map = DEFAULT_GRADIENT_MAP
+    return theme_mode, gradient_map
+
+
+def default_palette():
+    """Return a copy of the default preset's accent/warm/cool/comp and semantics."""
+    preset = GRADIENT_MAPS[DEFAULT_GRADIENT_MAP]
+    out = {key: preset[key] for key in ("accent", "warm", "cool", "comp")}
+    out["semantics"] = dict(preset["semantics"])
+    return out

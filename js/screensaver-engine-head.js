@@ -90,7 +90,7 @@
 
   // --- Shared helpers (mode files use ss-prefixed globals below) ---
   function getAccentColor() {
-    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#00ff41";
+    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#e0e0e0";
   }
   function hexToRgba(hex, alpha) {
     var r = parseInt(hex.slice(1, 3), 16);
@@ -107,7 +107,7 @@
   }
   function getPaletteColors() {
     var style = getComputedStyle(document.documentElement);
-    var accent = style.getPropertyValue("--accent").trim() || "#00ff41";
+    var accent = style.getPropertyValue("--accent").trim() || "#e0e0e0";
     var warm = style.getPropertyValue("--warm").trim() || "#ff6600";
     var cool = style.getPropertyValue("--cool").trim() || "#00cccc";
     var comp = style.getPropertyValue("--comp").trim() || "#cc00cc";

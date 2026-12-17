@@ -36,13 +36,15 @@
   --text-bright:   #e0e0e0;
   --text-muted:    #909090;
   --text-dim:      #666666;
-  --accent:        #00ff41;
-  --accent-dim:     #00cc33;
-  --accent-glow:    rgba(0, 255, 65, 0.06);
-  --accent-border:  rgba(0, 255, 65, 0.15);
-  --warm:         #ffb000;
+  /* Default palette is the mono preset: a neutral accent, with state hues
+     carried by the fixed semantic roles below. */
+  --accent:        #e0e0e0;
+  --accent-dim:     #b3b3b3;
+  --accent-glow:    rgba(224, 224, 224, 0.06);
+  --accent-border:  rgba(224, 224, 224, 0.15);
+  --warm:         #c0c0c0;
   --comp:           #ff3333;
-  --cool:          #00cccc;
+  --cool:          #909090;
 
   /* Tool-type colors - cyan, yellow, magenta, blue, fixed (not
      palette-derived) so each stays stark on a dark bg whatever the accent.
@@ -62,11 +64,12 @@
        (--interactive, --selected, --live...) carry meaning; call sites use
        these so intent survives a palette reskin. */
 
-  /* Semantic color roles - state communication, independent of palette aesthetic */
-  --success:        var(--accent);
-  --warning:        var(--warm);
-  --error:          var(--comp);
-  --info:           var(--cool);
+  /* Semantic color roles - state communication, independent of palette aesthetic.
+     Fixed hues so a neutral accent never greys out a state; presets override them. */
+  --success:        #00ff41;
+  --warning:        #ffb000;
+  --error:          #ff3333;
+  --info:           #00cccc;
   --surface-active: var(--selected-wash);
 
   /* Accent roles - what an accent mark means. Every role and its variants
