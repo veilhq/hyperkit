@@ -37,7 +37,8 @@
 
   function isClickable(el) {
     if (!el) return false;
-    if (getComputedStyle(el).cursor === "pointer") return true;
+    // Matches plain `pointer` and the accent cursor (`url(...) 2 2, pointer`).
+    if (/pointer$/.test(getComputedStyle(el).cursor)) return true;
     // Fallback: native interactive elements the browser doesn't give pointer to
     if (el.closest && el.closest(NATIVE_INTERACTIVE)) return true;
     return false;

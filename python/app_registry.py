@@ -13,10 +13,14 @@ Usage:
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 HYPERSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
+
+# Neuevisor keeps its venv, logs and data in a per-user folder outside the workspace.
+NEUEVISOR_DATA = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Neuevisor"
 
 STOP_TIMEOUT_SECONDS = 15
 
@@ -25,8 +29,8 @@ STOP_TIMEOUT_SECONDS = 15
 class AppEntry:
     """One hyper ecosystem app or service.
 
-    Paths are relative to the hyperspace root unless they start with `~`,
-    which expands to the user's home folder. `launch_action` is the Hypervisor
+    Paths are relative to the hyperspace root unless they are absolute or
+    start with `~`, which expands to the user's home folder. `launch_action` is the Hypervisor
     bridge method the homepage launcher calls; None means no launcher button.
     """
 
@@ -87,6 +91,12 @@ APPS: tuple[AppEntry, ...] = (
         app_user_model_id="Hyper.Hypervisor", icon="assets/hypervisor.ico",
         data=(".hypervisor/preferences.json",), build=_BUILD,
         test=("python", "-m", "unittest", "discover", "-s", "tests"),
+    ),
+    AppEntry(
+        id="neuevisor", label="Neuevisor", folder=".neuevisor", script="neuevisor.py",
+        log=str(NEUEVISOR_DATA / "logs" / "neuevisor.log"), shortcut="Neuevisor.lnk", title="Neuevisor",
+        app_user_model_id="Hyper.Neuevisor", icon="assets/brand/neuevisor-box.ico",
+        data=(str(NEUEVISOR_DATA),), build=(str(NEUEVISOR_DATA / "venv" / "Scripts" / "python.exe"), "build.py"),
     ),
     AppEntry(
         id="hyperagent", label="Hyperagent", folder=".hyperagent", script="hyperagent.py",
@@ -154,5 +164,5 @@ def apps(kind: str | None = "app") -> list[AppEntry]:
 
 
 def launchable_apps() -> list[AppEntry]:
-    """Apps that another app can launch: every app except Hypervisor itself."""
+    """Apps with a Hypervisor launcher button: every app except Hypervisor and Neuevisor."""
     return [entry for entry in apps() if entry.launch_action]

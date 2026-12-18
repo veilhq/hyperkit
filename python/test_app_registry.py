@@ -44,6 +44,14 @@ class AppRegistryTests(unittest.TestCase):
         self.assertTrue(all(path.is_absolute() for path in paths))
         self.assertNotIn("~", str(paths[-1]))
 
+    def test_neuevisor_runs_from_its_per_user_venv(self):
+        entry = app_registry.get_app("neuevisor")
+        self.assertEqual(entry.kind, "app")
+        self.assertIsNone(entry.launch_action)
+        self.assertEqual(entry.build[0], str(app_registry.NEUEVISOR_DATA / "venv" / "Scripts" / "python.exe"))
+        self.assertEqual(entry.log_path, app_registry.NEUEVISOR_DATA / "logs" / "neuevisor.log")
+        self.assertEqual(entry.data_paths(), [app_registry.NEUEVISOR_DATA])
+
     def test_unknown_id_raises(self):
         with self.assertRaises(KeyError):
             app_registry.get_app("no-such-app")
