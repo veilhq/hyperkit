@@ -4,7 +4,7 @@ Palette math and gradient map presets - shared across the hyper ecosystem.
 Pure color-space conversions (hex <-> OKLCh, hex <-> HSL) and static preset data.
 No app state, no logging, no UI concerns.
 
-Consumers: .hyperfield/hyperfield.py, .hyperagent/bridge_api.py
+Consumers: theme_prefs.py (the shared theme every app reads), Hypereye's custom shaping.
 """
 
 import math
