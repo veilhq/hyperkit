@@ -85,6 +85,56 @@ class ThemePrefsTest(unittest.TestCase):
         pal = theme_prefs.build_palette({"mode": "preset", "gradientMap": "gone", "accent": "#336699"})
         self.assertEqual((pal["mode"], pal["accent"]), ("custom", "#336699"))
 
+    def test_save_user_map_adds_selects_and_replaces(self):
+        entry = {"name": "Ember", "accent": "#FF6600", "warm": "#ffaa00", "cool": "#3366ff", "comp": "#00ffcc"}
+        key, theme = theme_prefs.save_user_map(None, entry, self.theme, self.legacy)
+        self.assertEqual((key, theme["mode"], theme["gradientMap"]), ("user-ember", "preset", "user-ember"))
+        self.assertEqual(theme_prefs.read_palette(self.theme, self.legacy)["accent"], "#ff6600")
+        again, _ = theme_prefs.save_user_map(None, entry, self.theme, self.legacy)
+        self.assertEqual(again, "user-ember-2")
+        ramp = ["#000000", "#111111", "#222222", "#333333", "#444444"]
+        sem = {"success": "#00ff00", "warning": "#ffff00", "error": "#ff0000", "info": "#00ffff"}
+        theme_prefs.save_user_map(key, {**entry, "name": "Ember 2", "ramp": ramp, "semantics": sem}, self.theme, self.legacy)
+        theme_prefs.write_theme({"gradientMap": key}, self.theme, self.legacy)
+        pal = theme_prefs.read_palette(self.theme, self.legacy)
+        self.assertEqual((pal["ramp"], pal["semantics"]), (ramp, sem))
+        self.assertEqual(theme_prefs.read_theme(self.theme, self.legacy)["userGradientMaps"][key]["name"], "Ember 2")
+
+    def test_save_user_map_rejects_bad_input(self):
+        good = {"name": "x", "accent": "#000000", "warm": "#000000", "cool": "#000000", "comp": "#000000"}
+        for key, entry in ((None, {**good, "accent": "red"}), (None, {**good, "name": "  "}), ("nope", good), (None, None)):
+            with self.assertRaises(ValueError):
+                theme_prefs.save_user_map(key, entry, self.theme, self.legacy)
+        self.assertFalse(self.theme.exists())
+
+    def test_bad_ramp_and_state_colors_are_dropped(self):
+        entry = theme_prefs.clean_user_map({"accent": "#000000", "warm": "#000000", "cool": "#000000", "comp": "#000000",
+                                            "ramp": ["#000000"], "semantics": {"success": "#00ff00"}}, "k")
+        self.assertEqual(entry["name"], "k")
+        self.assertNotIn("ramp", entry)
+        self.assertNotIn("semantics", entry)
+
+    def test_a_user_map_cannot_shadow_a_built_in(self):
+        raw = {"userGradientMaps": {"mono": {"accent": "#000000", "warm": "#000000", "cool": "#000000", "comp": "#000000"}}}
+        self.assertEqual(theme_prefs.clean(raw)["userGradientMaps"], {})
+
+    def test_delete_user_map_moves_an_active_theme_to_the_default(self):
+        entry = {"name": "Ember", "accent": "#ff6600", "warm": "#ffaa00", "cool": "#3366ff", "comp": "#00ffcc"}
+        key, _ = theme_prefs.save_user_map(None, entry, self.theme, self.legacy)
+        theme = theme_prefs.delete_user_map(key, self.theme, self.legacy)
+        self.assertEqual((theme["mode"], theme["gradientMap"], theme["userGradientMaps"]), ("preset", "mono", {}))
+        with self.assertRaises(ValueError):
+            theme_prefs.delete_user_map(key, self.theme, self.legacy)
+        with self.assertRaises(ValueError):
+            theme_prefs.write_theme({"gradientMap": key}, self.theme, self.legacy)
+
+    def test_snapshot_keeps_the_colors_in_force(self):
+        snap = theme_prefs.snapshot_map({"mode": "preset", "gradientMap": "chase"}, "Copy")
+        self.assertEqual((snap["accent"], snap["ramp"]), (GRADIENT_MAPS["chase"]["accent"], GRADIENT_MAPS["chase"]["ramp"]))
+        custom = theme_prefs.snapshot_map({"mode": "custom", "accent": "#336699"}, "Mine")
+        self.assertEqual(custom["semantics"], theme_prefs.DEFAULT_SEMANTICS)
+        self.assertNotIn("ramp", custom)
+
     def test_custom_palette_is_built_from_the_accent(self):
         pal = theme_prefs.build_palette({"mode": "custom", "accent": "#336699", "paletteMode": "square"})
         self.assertEqual(pal["accent"], "#336699")

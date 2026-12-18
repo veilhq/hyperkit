@@ -24,6 +24,10 @@ PALETTE_MODES = ("split", "triadic", "analogous", "square", "complement")
 THEME_MODES = ("preset", "custom")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 SWATCH_KEYS = ("accent", "warm", "cool", "comp")
+SEMANTIC_KEYS = ("success", "warning", "error", "info")
+DEFAULT_SEMANTICS = dict(GRADIENT_MAPS[DEFAULT_GRADIENT_MAP]["semantics"])
+RAMP_STOPS = 5
+MAP_NAME_MAX = 40
 FIELDS = ("mode", "gradientMap", "accent", "paletteMode", "lightMode", "userGradientMaps")
 POLL_SECONDS = 2
 
@@ -53,13 +57,36 @@ def _read_json(path: Path) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def _hex(value) -> bool:
+    return isinstance(value, str) and HEX.fullmatch(value) is not None
+
+
+def clean_user_map(entry, key: str = "") -> dict | None:
+    """A user gradient map with four hex swatches, or None; bad state colors or ramp are dropped."""
+    if not isinstance(entry, dict) or not all(_hex(entry.get(k)) for k in SWATCH_KEYS):
+        return None
+    name = entry.get("name")
+    out = {"name": name.strip()[:MAP_NAME_MAX] if isinstance(name, str) and name.strip() else key}
+    out.update({k: entry[k].lower() for k in SWATCH_KEYS})
+    semantics = entry.get("semantics")
+    if isinstance(semantics, dict) and all(_hex(semantics.get(k)) for k in SEMANTIC_KEYS):
+        out["semantics"] = {k: semantics[k].lower() for k in SEMANTIC_KEYS}
+    ramp = entry.get("ramp")
+    if isinstance(ramp, list) and len(ramp) == RAMP_STOPS and all(_hex(s) for s in ramp):
+        out["ramp"] = [s.lower() for s in ramp]
+    return out
+
+
 def _clean_user_maps(raw) -> dict:
-    """User gradient maps that carry all four swatches as hex colors."""
+    """Valid user gradient maps; a key may not shadow a built-in map."""
     if not isinstance(raw, dict):
         return {}
-    return {name: entry for name, entry in raw.items()
-            if isinstance(name, str) and isinstance(entry, dict)
-            and all(isinstance(entry.get(k), str) and HEX.fullmatch(entry[k]) for k in SWATCH_KEYS)}
+    out = {}
+    for key, entry in raw.items():
+        cleaned = clean_user_map(entry, key) if isinstance(key, str) and key and key not in GRADIENT_MAPS else None
+        if cleaned:
+            out[key] = cleaned
+    return out
 
 
 def clean(raw) -> dict:
@@ -118,22 +145,71 @@ def seed(path: Path | None = None, legacy: Path | None = None, initial: dict | N
     return True
 
 
-def valid_update(values) -> bool:
-    """True when values holds at least one field and every field is a known choice."""
-    checks = {"mode": lambda v: v in THEME_MODES, "gradientMap": lambda v: v in GRADIENT_MAPS,
-              "accent": lambda v: isinstance(v, str) and HEX.fullmatch(v) is not None,
-              "paletteMode": lambda v: v in PALETTE_MODES, "lightMode": lambda v: isinstance(v, bool)}
+def valid_update(values, user_maps=None) -> bool:
+    """True when values holds at least one field and every field is a known choice (a built-in or user map)."""
+    checks = {"mode": lambda v: v in THEME_MODES,
+              "gradientMap": lambda v: isinstance(v, str) and (v in GRADIENT_MAPS or v in (user_maps or {})),
+              "accent": _hex, "paletteMode": lambda v: v in PALETTE_MODES, "lightMode": lambda v: isinstance(v, bool)}
     return isinstance(values, dict) and bool(values) and all(k in checks and checks[k](v) for k, v in values.items())
 
 
 def write_theme(values: dict, path: Path | None = None, legacy: Path | None = None) -> dict:
     """Merge validated fields into the shared theme and save it atomically; returns the saved theme."""
-    if not valid_update(values):
-        raise ValueError("invalid theme")
     target = Path(path) if path else theme_file()
-    merged = clean({**read_theme(target, legacy), **values})
+    current = read_theme(target, legacy)
+    if not valid_update(values, current["userGradientMaps"]):
+        raise ValueError("invalid theme")
+    merged = clean({**current, **values})
     _write(merged, target)
     return merged
+
+
+def _new_map_key(name: str, taken) -> str:
+    base = "user-" + (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "map")
+    key, n = base, 2
+    while key in taken:
+        key, n = "%s-%d" % (base, n), n + 1
+    return key
+
+
+def save_user_map(key, entry, path: Path | None = None, legacy: Path | None = None) -> tuple:
+    """Add (key None) or replace a user gradient map and switch the theme to it; returns (key, saved theme)."""
+    target = Path(path) if path else theme_file()
+    current = read_theme(target, legacy)
+    maps = dict(current["userGradientMaps"])
+    if key is not None and key not in maps:
+        raise ValueError("unknown map")
+    cleaned = clean_user_map(entry)
+    if cleaned is None or not cleaned["name"]:
+        raise ValueError("invalid map")
+    key = key if key is not None else _new_map_key(cleaned["name"], maps)
+    maps[key] = cleaned
+    merged = clean({**current, "mode": "preset", "gradientMap": key, "userGradientMaps": maps})
+    _write(merged, target)
+    return key, merged
+
+
+def delete_user_map(key, path: Path | None = None, legacy: Path | None = None) -> dict:
+    """Remove a user gradient map; a theme on it moves to the default map. Returns the saved theme."""
+    target = Path(path) if path else theme_file()
+    current = read_theme(target, legacy)
+    maps = dict(current["userGradientMaps"])
+    if key not in maps:
+        raise ValueError("unknown map")
+    del maps[key]
+    moved = {"mode": "preset", "gradientMap": DEFAULT_GRADIENT_MAP} if current["gradientMap"] == key else {}
+    merged = clean({**current, **moved, "userGradientMaps": maps})
+    _write(merged, target)
+    return merged
+
+
+def snapshot_map(theme: dict, name: str) -> dict:
+    """A user map entry holding the colors a theme paints with right now."""
+    pal = build_palette(theme)
+    entry = {"name": name, **{k: pal[k] for k in SWATCH_KEYS}, "semantics": pal.get("semantics") or DEFAULT_SEMANTICS}
+    if pal.get("ramp"):
+        entry["ramp"] = list(pal["ramp"])
+    return entry
 
 
 def build_palette(theme: dict) -> dict:

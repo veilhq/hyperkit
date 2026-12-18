@@ -943,6 +943,8 @@ kbd,
   transform: translateX(calc(var(--segment-index) * 100%));
   transition: transform var(--motion-base) var(--ease);
 }
+/* No option pressed: no thumb. */
+.segmented:not(:has(> [aria-pressed="true"]))::before { visibility: hidden; }
 .segmented-option {
   position: relative;
   appearance: none;
