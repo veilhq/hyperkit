@@ -1237,8 +1237,8 @@ html.a11y-reduce-motion .link-button { transition: none !important; }
   align-items: center;
   justify-content: center;
   background: var(--scrim);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(var(--space-2));
+  backdrop-filter: blur(var(--space-2));
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease);
   pointer-events: none;
@@ -1248,13 +1248,14 @@ html.a11y-reduce-motion .link-button { transition: none !important; }
   pointer-events: auto;
 }
 
-/* ---- Modal panel - centered card inside an overlay -------------------------- */
+/* ---- Modal panel - centered soft sheet inside an overlay ---------------------
+   Raised fill and the large surface radius, matching .modal-sheet. */
 .modal-panel {
-  background: var(--bg-card);
+  background: var(--bg-raised);
   border: var(--border-hair) solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: var(--space-5) var(--space-6);
-  max-width: 500px;
+  border-radius: var(--radius-dir-surface);
+  padding: var(--space-6);
+  max-width: 34rem;
   width: 90%;
   max-height: 80vh;
   overflow-y: auto;
@@ -1265,12 +1266,12 @@ html.a11y-reduce-motion .link-button { transition: none !important; }
 /* ---- Modal anatomy - opt-in structure for form / picker modals ---------------
    Compose on .modal-panel via .modal-panel-stack. Mirrors the confirm dialog's
    hierarchy: prose title > prose hint (one step down) > mono data and controls.
-   Sections are separated by --space-5; head and body group tightly. Left-aligned
+   Sections are separated by --space-6; head and body group tightly. Left-aligned
    so title, hint, rows and the action row share one edge. */
 .modal-panel-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 .modal-head {
   display: flex;
@@ -1279,14 +1280,14 @@ html.a11y-reduce-motion .link-button { transition: none !important; }
 }
 .modal-title {
   font-family: var(--font-body);
-  font-size: var(--fs-prose-body);
+  font-size: var(--fs-prose-lg);
   font-weight: var(--fw-semibold);
   color: var(--text-bright);
   line-height: var(--lh-ui);
 }
 .modal-hint {
   font-family: var(--font-body);
-  font-size: var(--fs-prose-ui);
+  font-size: var(--fs-prose-body);
   color: var(--text-muted);
   line-height: var(--lh-body);
 }

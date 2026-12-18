@@ -319,6 +319,8 @@
   align-items: center;
   justify-content: center;
   background: var(--scrim);
+  -webkit-backdrop-filter: blur(var(--space-2));
+  backdrop-filter: blur(var(--space-2));
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease);
 }
@@ -331,19 +333,20 @@
    shadow cases, so the box carries --shadow-panel.
 
    Rhythm: the box separates its sections (head / input / actions) with the
-   --space-5 section gap; the head groups the icon + question + subject + hint
+   --space-6 section gap; the head groups the icon + question + subject + hint
    tightly with --space-2 so they read as one cluster. The head is centered so
    the icon reads as a header crown rather than an orphaned top-left mark, and
-   the content stops hugging the left edge; the actions share that center axis. */
+   the content stops hugging the left edge; the actions share that center axis.
+   Surface is the soft sheet shared with .modal-panel. */
 .confirm-dialog-box {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  background: var(--bg-card);
+  gap: var(--space-6);
+  background: var(--bg-raised);
   border: var(--border-hair) solid var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-dir-surface);
   padding: var(--space-6);
-  max-width: 400px;
+  max-width: 28rem;
   width: 90%;
   box-shadow: var(--shadow-panel);
   animation: fadeSlideIn var(--motion-base) var(--ease) both;
@@ -370,7 +373,7 @@
 }
 .confirm-dialog-message {
   font-family: var(--font-body);
-  font-size: var(--fs-prose-body);
+  font-size: var(--fs-prose-lg);
   font-weight: var(--fw-semibold);
   color: var(--text-bright);
   line-height: var(--lh-ui);
@@ -417,14 +420,15 @@
 }
 
 /* ---- Prompt dialog (styled text input; shares .confirm-dialog-* structure) ---- */
+/* Wider than the confirm box so the input has room to breathe. */
 .prompt-dialog {
-  /* No top rail - flat surface matching the confirm dialog. */
+  max-width: 34rem;
 }
-/* The flex-gap box governs rhythm; the hint reads under the prose label. */
+/* The flex-gap box governs rhythm; the hint reads one step under the question. */
 .prompt-dialog-hint {
   font-family: var(--font-body);
-  font-size: var(--fs-prose-sm);
-  color: var(--text-dim);
+  font-size: var(--fs-prose-body);
+  color: var(--text-muted);
   line-height: var(--lh-body);
   overflow-wrap: anywhere;
 }
@@ -437,7 +441,7 @@
   background: var(--bg);
   border: var(--border-hair) solid var(--border-strong);
   border-radius: var(--radius);
-  padding: var(--space-3);
+  padding: var(--space-4);
   outline: none;
   transition: border-color var(--motion-fast) var(--ease);
 }
